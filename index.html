@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Private preview</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1220'/%3E%3Cpath d='M22 30v-6a10 10 0 0 1 20 0v6' fill='none' stroke='%23fff' stroke-width='5'/%3E%3Crect x='17' y='29' width='30' height='22' rx='6' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0b1220;background:radial-gradient(60vw 60vw at 95% -10%,#cfe6ff,#cfe6ff00 70%),radial-gradient(50vw 50vw at 0% 105%,#ffe0d4,#ffe0d400 70%),#f7f9fc;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:420px;background:#fff;border:1px solid #e5eaf2;border-radius:28px;padding:36px 30px 30px;box-shadow:0 40px 80px -40px rgba(11,18,32,.28)}
+.mk{width:52px;height:52px;border-radius:16px;background:#0b1220;color:#fff;display:grid;place-items:center}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.03em;margin:20px 0 8px;font-weight:800}
+p{margin:0;color:#4d5a70;font-size:16px;line-height:1.5}
+label{display:block;font-weight:700;font-size:14px;margin:24px 0 8px}
+input{width:100%;height:56px;border-radius:16px;border:1.5px solid #cfd8e6;background:#fff;color:#0b1220;font:700 19px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.06em;padding:0 16px;text-transform:uppercase}
+input::placeholder{color:#75829a;font-weight:500}
+input:focus{outline:3px solid #2f7bff55;border-color:#2f7bff}
+.bad input{border-color:#d92d2d}
+button{width:100%;height:56px;margin-top:12px;border:0;border-radius:16px;background:#0b1220;color:#fff;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.75;cursor:default}
+button:focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
+.msg{min-height:22px;margin-top:12px;font-size:14px;font-weight:600;color:#4d5a70}
+.bad .msg{color:#c22323}
+.bar{height:6px;border-radius:9px;background:#e8edf5;overflow:hidden;margin-top:14px;visibility:hidden}
+.bar i{display:block;height:100%;width:0;background:#2f7bff;border-radius:9px;transition:width .2s}
+.busy .bar{visibility:visible}
+</style>
+</head>
+<body>
+<main id="box">
+  <span class="mk"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10.5" rx="3"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span>
+  <h1>Private preview</h1>
+  <p>Enter the access code you were given to open it.</p>
+  <form id="f" autocomplete="off">
+    <label for="c">Access code</label>
+    <input id="c" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24" placeholder="XXXX-XXXX-XXXX" aria-describedby="m">
+    <button id="b" type="submit">Open</button>
+    <div class="bar"><i id="p"></i></div>
+    <div class="msg" id="m" role="status" aria-live="polite"></div>
+  </form>
+  <noscript><p>Please turn on JavaScript to open this page.</p></noscript>
+</main>
+<script>
+(() => {
+  const M = {"salt":"/20YI9SXhc+qZ5xXBTV2Fw==","iter":600000,"check":"LGhTtpmSqULWPzn3giGFpsua+HEeBapTynOK3vrQ","files":{"app":{"name":"d/ee716cb3b9e879f7.bin","size":870652},"poster":{"name":"d/976c076e6bf3578b.bin","size":106551},"lm":{"name":"d/52c7c1b8d262d1b7.bin","size":9805604},"lw":{"name":"d/c2b8ce415bb6336e.bin","size":6272210},"sm":{"name":"d/2548ae17a5b0c7d5.bin","size":3870914},"sw":{"name":"d/cfb88b8f9cef1b51.bin","size":3020204}}}
+  const $ = id => document.getElementById(id), box = $('box'), inp = $('c'), btn = $('b'), msg = $('m'), bar = $('p')
+  const un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
+  const clean = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  const store = { get: () => { try { return localStorage.getItem('pv-code') } catch { return null } }, set: v => { try { v ? localStorage.setItem('pv-code', v) : localStorage.removeItem('pv-code') } catch {} } }
+  const small = matchMedia('(max-width: 760px)').matches || (navigator.connection && navigator.connection.saveData)
+  const mp4 = !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.4d401f"')
+  const film = (small ? 's' : 'l') + (mp4 ? 'm' : 'w')
+  const need = ['app', 'poster', film], got = {}
+  const total = need.reduce((n, k) => n + M.files[k].size, 0)
+  let busy = false, jobs = null
+  const show = () => { if (busy) { const n = need.reduce((a, k) => a + (got[k] || 0), 0); bar.style.width = Math.min(100, n / total * 100) + '%' } }
+  async function pull (k) {
+    const r = await fetch(M.files[k].name)
+    if (!r.ok) throw new Error('net')
+    got[k] = 0
+    if (!r.body || !r.body.getReader) { const b = new Uint8Array(await r.arrayBuffer()); got[k] = b.length; show(); return b }
+    const rd = r.body.getReader(), out = new Uint8Array(M.files[k].size); let n = 0
+    for (;;) {
+      const { done, value } = await rd.read()
+      if (done) break
+      if (n + value.length > out.length) throw new Error('net')
+      out.set(value, n); n += value.length; got[k] = n; show()
+    }
+    if (n !== out.length) throw new Error('net')
+    return out
+  }
+  // The files are useless without the code, so they can load while it is typed.
+  const start = () => { if (!jobs) { jobs = Promise.all(need.map(pull)); jobs.catch(() => {}) } return jobs }
+  const open = (key, b) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12))
+  const say = (t, bad) => { msg.textContent = t; box.classList.toggle('bad', !!bad); inp.setAttribute('aria-invalid', bad ? 'true' : 'false') }
+  const idle = () => { busy = false; box.classList.remove('busy'); btn.disabled = false; inp.readOnly = false; btn.textContent = 'Open' }
+  async function go (code, saved) {
+    if (busy) return
+    if (!code) { say('Enter the access code.', true); inp.focus(); return }
+    busy = true; btn.disabled = true; inp.readOnly = true; btn.textContent = 'Opening'; say('')
+    let key
+    try {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey'])
+      key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un(M.salt), iterations: M.iter }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
+      await open(key, un(M.check))
+    } catch {
+      idle(); store.set(null)
+      if (saved) { inp.value = ''; say('') } else { say('That code is not right. Check it and try again.', true); inp.focus(); inp.select() }
+      return
+    }
+    try {
+      box.classList.add('busy'); show(); say('Loading the preview')
+      const [a, p, f] = await start()
+      const [app, pic, vid] = await Promise.all([open(key, a), open(key, p), open(key, f)])
+      store.set(code)
+      window.__media = { poster: URL.createObjectURL(new Blob([pic], { type: 'image/jpeg' })), film: URL.createObjectURL(new Blob([vid], { type: mp4 ? 'video/mp4' : 'video/webm' })), type: mp4 ? 'video/mp4' : 'video/webm' }
+      const html = new TextDecoder().decode(app)
+      document.open(); document.write(html); document.close()
+    } catch { jobs = null; idle(); say('It did not load. Check your connection and press Open again.', true) }
+  }
+  $('f').addEventListener('submit', e => { e.preventDefault(); go(clean(inp.value)) })
+  inp.addEventListener('input', () => { if (box.classList.contains('bad')) say(''); if (inp.value.length > 2) start() })
+  const old = store.get()
+  if (old) { inp.value = old.replace(/(.{4})(?=.)/g, '$1-'); start(); go(old, true) } else if (matchMedia('(hover: hover)').matches) inp.focus()
+})()
+</script>
+</body>
+</html>
